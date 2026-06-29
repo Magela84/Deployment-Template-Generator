@@ -2,8 +2,11 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { AppType, FormState } from './types'
 import { APP_TYPE_DEFAULTS, APP_TYPE_LABELS } from './lib/appTypes'
 import { generateTemplate } from './lib/generateTemplate'
+import { generateScript, scriptFilename } from './lib/generateScript'
+import { generateGuide } from './lib/generateGuide'
 import { validateTemplate } from './lib/validateTemplate'
 import { detectFromRepo } from './lib/detectRepo'
+import type { OutputFormat } from './components/TemplateOutput'
 import { AppTypeSelector } from './components/AppTypeSelector'
 import { ProjectFields, type RepoStatus } from './components/ProjectFields'
 import { DomainNetworkingFields } from './components/DomainNetworkingFields'
@@ -145,7 +148,18 @@ export default function App() {
     }
   }, [repoRef])
 
-  const template = useMemo(() => generateTemplate(form), [form])
+  const [format, setFormat] = useState<OutputFormat>('prompt')
+
+  const output = useMemo(() => {
+    if (format === 'bash') return generateScript(form, 'bash')
+    if (format === 'powershell') return generateScript(form, 'powershell')
+    if (format === 'guide') return generateGuide(form)
+    return generateTemplate(form)
+  }, [form, format])
+
+  const filename =
+    format === 'bash' ? scriptFilename('bash') : format === 'powershell' ? scriptFilename('powershell') : ''
+
   const validation = useMemo(() => validateTemplate(form), [form])
 
   return (
@@ -176,7 +190,13 @@ export default function App() {
 
         {/* Right: output (sticky on desktop) */}
         <div className="lg:sticky lg:top-6 lg:h-[calc(100vh-3rem)]">
-          <TemplateOutput template={template} validation={validation} />
+          <TemplateOutput
+            content={output}
+            validation={validation}
+            format={format}
+            onFormatChange={setFormat}
+            filename={filename}
+          />
         </div>
       </main>
 

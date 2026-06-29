@@ -3,12 +3,27 @@ import type { CheckItem, ValidationResult } from '../lib/validateTemplate'
 
 type CopyStatus = 'idle' | 'copied' | 'failed'
 
+export type OutputFormat = 'prompt' | 'bash' | 'powershell' | 'guide'
+
+const FORMATS: { id: OutputFormat; label: string }[] = [
+  { id: 'prompt', label: 'AI Prompt' },
+  { id: 'bash', label: 'Bash (.sh)' },
+  { id: 'powershell', label: 'PowerShell (.ps1)' },
+  { id: 'guide', label: 'Setup Guide' },
+]
+
 export function TemplateOutput({
-  template,
+  content,
   validation,
+  format,
+  onFormatChange,
+  filename,
 }: {
-  template: string
+  content: string
   validation: ValidationResult
+  format: OutputFormat
+  onFormatChange: (f: OutputFormat) => void
+  filename: string
 }) {
   const [status, setStatus] = useState<CopyStatus>('idle')
   const [showChecks, setShowChecks] = useState(false)
@@ -52,14 +67,14 @@ export function TemplateOutput({
     // rejects (e.g. blocked by permissions policy inside an iframe) or is absent.
     if (navigator.clipboard && window.isSecureContext) {
       try {
-        await navigator.clipboard.writeText(template)
+        await navigator.clipboard.writeText(content)
         setStatus('copied')
         return
       } catch {
         // fall through to legacy path
       }
     }
-    if (legacyCopy(template)) {
+    if (legacyCopy(content)) {
       setStatus('copied')
       return
     }
@@ -68,19 +83,29 @@ export function TemplateOutput({
     setStatus('failed')
   }
 
-  const lineCount = template.split('\n').length
-  const charCount = template.length
+  const lineCount = content.split('\n').length
+  const charCount = content.length
+  const isScript = format === 'bash' || format === 'powershell'
+  const isGuide = format === 'guide'
 
   return (
     <div className="flex h-full flex-col rounded-xl border border-slate-800 bg-slate-900/60 shadow-sm">
       <header className="flex items-center justify-between border-b border-slate-800 px-5 py-3">
         <div>
           <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-200">
-            Generated prompt
+            {isScript ? `Deploy script · ${filename}` : isGuide ? 'Setup guide' : 'Generated prompt'}
           </h2>
           <p className="mt-0.5 text-[11px] text-slate-500">
             {status === 'failed' ? (
               <span className="text-amber-400">Couldn’t auto-copy — text selected, press Ctrl/⌘-C</span>
+            ) : isScript ? (
+              <span className="text-amber-400/90">
+                {lineCount} lines · review before running — some steps need credentials
+              </span>
+            ) : isGuide ? (
+              <span className="text-emerald-400/90">
+                {lineCount} lines · secrets &amp; CI/CD — follow the steps in order
+              </span>
             ) : (
               <>
                 {lineCount} lines · {charCount} chars · updates live
@@ -116,6 +141,28 @@ export function TemplateOutput({
         </button>
       </header>
 
+      <div className="flex flex-wrap items-center gap-1.5 border-b border-slate-800 px-5 py-2.5">
+        <span className="mr-1 text-[11px] font-medium uppercase tracking-wide text-slate-500">
+          Format
+        </span>
+        {FORMATS.map((f) => (
+          <button
+            key={f.id}
+            type="button"
+            onClick={() => onFormatChange(f.id)}
+            aria-pressed={format === f.id}
+            className={
+              'rounded-md border px-2.5 py-1 text-[11px] font-medium transition ' +
+              (format === f.id
+                ? 'border-brand-500 bg-brand-500/15 text-brand-200'
+                : 'border-slate-700 bg-slate-900 text-slate-400 hover:border-slate-600 hover:text-slate-200')
+            }
+          >
+            {f.label}
+          </button>
+        ))}
+      </div>
+
       <ReadinessBar
         validation={validation}
         open={showChecks}
@@ -126,7 +173,7 @@ export function TemplateOutput({
         ref={preRef}
         className="scrollbar-slim flex-1 overflow-auto whitespace-pre-wrap break-words px-5 py-4 font-mono text-[13px] leading-relaxed text-slate-200"
       >
-        {template}
+        {content}
       </pre>
     </div>
   )

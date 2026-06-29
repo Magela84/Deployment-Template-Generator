@@ -27,6 +27,7 @@ export type DnsProvider =
   | 'Cloudflare'
   | 'Namecheap'
   | 'GoDaddy'
+  | 'Upperlink'
 
 export type DnsRecordType =
   | 'A record'

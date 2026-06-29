@@ -48,22 +48,68 @@ export const APP_TYPE_DEFAULTS: Record<AppType, AppTypeDefaults> = {
   backend: { build: 'npm run build', output: '', port: '3000', install: 'npm install' },
 }
 
-/** Common suggestions for combobox fields — users can still type any custom value. */
-export const REGION_SUGGESTIONS: string[] = [
-  'us-east-1',
-  'us-east-2',
-  'us-west-1',
-  'us-west-2',
-  'us-central1',
-  'eu-west-1',
-  'eu-central-1',
-  'eu-north-1',
-  'ap-south-1',
-  'ap-southeast-1',
-  'ap-southeast-2',
-  'ap-northeast-1',
-  'sa-east-1',
-]
+/** Region suggestions per cloud provider — users can still type any custom value.
+ *  Each provider uses its own naming scheme, so the list changes with the provider. */
+export const REGIONS_BY_PROVIDER: Record<CloudProvider, string[]> = {
+  AWS: [
+    'us-east-1',
+    'us-east-2',
+    'us-west-1',
+    'us-west-2',
+    'ca-central-1',
+    'eu-west-1',
+    'eu-west-2',
+    'eu-central-1',
+    'eu-north-1',
+    'ap-south-1',
+    'ap-southeast-1',
+    'ap-southeast-2',
+    'ap-northeast-1',
+    'sa-east-1',
+  ],
+  GCP: [
+    'us-central1',
+    'us-east1',
+    'us-east4',
+    'us-west1',
+    'northamerica-northeast1',
+    'europe-west1',
+    'europe-west2',
+    'europe-west3',
+    'europe-north1',
+    'asia-south1',
+    'asia-southeast1',
+    'asia-east1',
+    'asia-northeast1',
+    'australia-southeast1',
+    'southamerica-east1',
+  ],
+  Azure: [
+    'eastus',
+    'eastus2',
+    'centralus',
+    'westus2',
+    'westus3',
+    'canadacentral',
+    'northeurope',
+    'westeurope',
+    'uksouth',
+    'francecentral',
+    'germanywestcentral',
+    'swedencentral',
+    'switzerlandnorth',
+    'southeastasia',
+    'eastasia',
+    'australiaeast',
+    'centralindia',
+    'japaneast',
+    'brazilsouth',
+  ],
+  Vercel: ['iad1', 'sfo1', 'pdx1', 'cle1', 'gru1', 'cdg1', 'dub1', 'fra1', 'lhr1', 'arn1', 'hnd1', 'icn1', 'sin1', 'syd1', 'bom1'],
+  'Fly.io': ['iad', 'ord', 'sjc', 'lax', 'sea', 'ewr', 'mia', 'yyz', 'lhr', 'ams', 'fra', 'cdg', 'mad', 'arn', 'sin', 'syd', 'nrt', 'hkg', 'gru', 'jnb'],
+  Railway: ['us-west1', 'us-east4', 'europe-west4', 'asia-southeast1'],
+  DigitalOcean: ['nyc1', 'nyc3', 'sfo2', 'sfo3', 'ams3', 'lon1', 'fra1', 'tor1', 'sgp1', 'blr1', 'syd1'],
+}
 
 export const BUILD_COMMAND_SUGGESTIONS: string[] = [
   'npm install',
@@ -121,6 +167,7 @@ export const DNS_PROVIDERS: DnsProvider[] = [
   'Cloudflare',
   'Namecheap',
   'GoDaddy',
+  'Upperlink',
 ]
 
 export const DNS_RECORD_TYPES: DnsRecordType[] = [

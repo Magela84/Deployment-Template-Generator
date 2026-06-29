@@ -4,7 +4,7 @@ import {
   CLOUD_PROVIDERS,
   ENVIRONMENTS,
   PORT_SUGGESTIONS,
-  REGION_SUGGESTIONS,
+  REGIONS_BY_PROVIDER,
 } from '../lib/appTypes'
 import { Card, Combo, Field, Select, TextInput } from './ui'
 
@@ -62,12 +62,12 @@ export function ProjectFields({
           </Select>
         </Field>
 
-        <Field label="Region" htmlFor="region" hint="Pick a common region or type your own.">
+        <Field label="Region" htmlFor="region" hint={`${form.provider} regions — pick one or type your own.`}>
           <Combo
             id="region"
-            options={REGION_SUGGESTIONS}
+            options={REGIONS_BY_PROVIDER[form.provider]}
             value={form.region}
-            placeholder="us-east-1"
+            placeholder={REGIONS_BY_PROVIDER[form.provider][0]}
             onChange={(e) => update('region', e.target.value)}
           />
         </Field>

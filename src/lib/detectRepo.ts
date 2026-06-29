@@ -41,18 +41,53 @@ interface PackageJson {
   devDependencies?: Record<string, string>
 }
 
-function fromPackageJson(json: PackageJson): Partial<RepoDetection> {
-  const deps = { ...(json.dependencies ?? {}), ...(json.devDependencies ?? {}) }
-  const has = (k: string) => Object.prototype.hasOwnProperty.call(deps, k)
+// Frontend frameworks must appear as *runtime* dependencies to count as a
+// frontend app. Build tools (vite, webpack) and test-only deps live in
+// devDependencies and must NOT force a "React" classification — otherwise a
+// plain TypeScript project that merely uses vite for tooling looks like React.
+const FRONTEND_FRAMEWORKS = [
+  'react',
+  'react-dom',
+  'next',
+  'gatsby',
+  'vue',
+  '@angular/core',
+  'svelte',
+  '@sveltejs/kit',
+  'solid-js',
+  'preact',
+]
+const BACKEND_FRAMEWORKS = [
+  'express',
+  'koa',
+  'fastify',
+  '@nestjs/core',
+  'hapi',
+  '@hapi/hapi',
+  'restify',
+  'hono',
+]
 
-  const isFrontend = ['react', 'react-dom', 'next', 'gatsby', 'vue', '@angular/core', 'svelte', 'vite'].some(has)
-  const isBackend = ['express', 'koa', 'fastify', '@nestjs/core', 'hapi', '@hapi/hapi', 'restify'].some(has)
-  const isTs = has('typescript')
+function fromPackageJson(json: PackageJson): Partial<RepoDetection> {
+  const runtime = json.dependencies ?? {}
+  const all = { ...runtime, ...(json.devDependencies ?? {}) }
+  const inRuntime = (k: string) => Object.prototype.hasOwnProperty.call(runtime, k)
+  const inAny = (k: string) => Object.prototype.hasOwnProperty.call(all, k)
+
+  // A frontend app ships its framework as a runtime dependency.
+  const isFrontend = FRONTEND_FRAMEWORKS.some(inRuntime)
+  const isBackend = BACKEND_FRAMEWORKS.some(inAny)
+  const isTs = inAny('typescript')
 
   let appType: AppType
-  if (isFrontend && !isBackend) appType = 'react'
-  else if (isBackend) appType = isTs ? 'typescript' : 'node'
-  else appType = isTs ? 'typescript' : 'node'
+  if (isFrontend && !isBackend) {
+    appType = 'react'
+  } else if (isBackend) {
+    appType = isTs ? 'typescript' : 'node'
+  } else {
+    // No clear framework — fall back to language: TypeScript or Node.
+    appType = isTs ? 'typescript' : 'node'
+  }
 
   const buildCommand = json.scripts?.build ? 'npm run build' : undefined
   return { appType, buildCommand }
